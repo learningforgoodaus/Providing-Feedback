@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISO 20700:2017 Quality & Monitoring</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for brand colours and font */
+        :root {
+            /* User Provided Brand Colours (Purple Theme) */
+            --brand-light-teal: #C6B4D9;   /* Light Lilac (was Light Teal) */
+            --brand-dark-teal: #513873;    /* Dark Purple (was Dark Teal) */
+            --brand-light-yellow: #e6dff0; /* Very Light Purple (active state) */
+            --brand-orange-gold: #9C7F9D;  /* Mauve (was Orange/Gold) */
+            --brand-light-grey: #f6f5f8;   /* Background Colour */
+            --text-color: #513873;         /* Dark Purple for text */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--brand-light-grey);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Align to top for better content flow */
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background-color: white;
+            border-radius: 16px; /* Rounded corners */
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            padding: 30px;
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .content-section {
+            width: 100%;
+            display: none; /* Hidden by default, managed by JS */
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        .section-title {
+            color: var(--brand-dark-teal);
+            font-size: 2.25rem; /* text-4xl */
+            font-weight: 700; /* font-bold */
+            margin-bottom: 8px; /* Reduced to fit instruction */
+            text-align: center;
+        }
+
+        .instruction-text {
+            color: #6b7280; /* Gray-500 */
+            font-style: italic;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .reveal-container-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column; /* Default to column on small screens */
+            gap: 24px; /* gap-6 for separation */
+        }
+
+        @media (min-width: 768px) { /* md breakpoint */
+            .reveal-container-wrapper {
+                flex-direction: row; /* Row on larger screens */
+            }
+        }
+
+        .reveal-section {
+            flex: 1; /* Each section takes equal width */
+            border: 2px solid var(--brand-dark-teal); /* Border for the entire section */
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: var(--brand-light-grey); /* Background for content */
+            display: flex; /* Flex for header and wrapper */
+            flex-direction: column;
+        }
+
+        .section-header-small { /* Header for individual sections */
+            background-color: var(--brand-light-teal);
+            color: var(--brand-dark-teal); /* Dark text for contrast on Lilac */
+            font-weight: 600;
+            font-size: 1.5rem; /* text-2xl */
+            padding: 15px 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--brand-dark-teal);
+        }
+
+        .reveal-wrapper {
+            position: relative;
+            flex-grow: 1; /* Allow wrapper to fill remaining height */
+            min-height: 250px; 
+            overflow: hidden; /* Ensure slider doesn't overflow */
+        }
+
+        .reveal-content {
+            position: absolute;
+            inset: 0; /* Covers the entire wrapper */
+            padding: 20px;
+            text-align: left;
+            color: var(--text-color);
+            line-height: 1.6;
+            font-size: 1rem;
+            overflow-y: auto; /* Added for internal scrollbar */
+        }
+
+        .reveal-cover {
+            position: absolute;
+            background-color: var(--brand-light-teal); /* Cover color */
+            transition: width 0.1s linear, left 0.1s linear, right 0.1s linear; /* Responsive transition */
+            z-index: 5; /* Ensure cover is above content */
+            /* Height and Top/Bottom set by JS/CSS for horizontal mode */
+            top: 0;
+            bottom: 0;
+            height: 100%;
+        }
+
+        .reveal-handle {
+            position: absolute;
+            /* Positioning (top/left) managed by JS for different modes */
+            width: 28px; 
+            height: 28px; 
+            background-color: var(--brand-orange-gold);
+            border: 2px solid var(--brand-dark-teal); 
+            border-radius: 50%; /* Make it a circle */
+            cursor: grab;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); 
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            z-index: 10; /* Ensure handle is above cover */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white; /* Arrow color */
+            font-weight: bold;
+            font-size: 0.8rem;
+            /* Prevent default touch actions like scrolling */
+            touch-action: none;
+            user-select: none;
+        }
+
+        .reveal-handle:active {
+            cursor: grabbing;
+            background-color: var(--brand-light-yellow);
+            border-color: var(--brand-orange-gold);
+        }
+
+        /* Arrows for handles */
+        .handle-left::before {
+            content: '◀'; /* Left arrow */
+            margin-right: 2px; /* Visual adjustment */
+        }
+        .handle-right::before {
+            content: '▶'; /* Right arrow */
+            margin-left: 2px; /* Visual adjustment */
+        }
+        
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: 30px;
+        }
+
+        .nav-button {
+            background-color: var(--brand-dark-teal);
+            color: white;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        .nav-button:hover {
+            background-color: var(--brand-orange-gold);
+            transform: translateY(-2px);
+        }
+
+        .nav-button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .reveal-wrapper {
+                min-height: 200px; /* Adjust min-height for mobile */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <!-- Content Sections -->
+        <div id="page-0" class="content-section active">
+            <h2 class="section-title">Providing Feedback</h2>
+            <p class="instruction-text">Select the arrows and drag the slider to the left or right.</p>
+            <div class="reveal-container-wrapper">
+                <!-- Guidance Section (Left Column) - Slides Right -->
+                <div class="reveal-section">
+                    <div class="section-header-small">Judgemental</div>
+                    <div class="reveal-wrapper">
+                        <div class="reveal-content">
+                            <p>Judgemental communication often involves assigning blame, questioning the victim's choices, or minimising their experience. Phrases like "Why didn't you leave sooner?" or "I would never let someone treat me that way" can cause shame and guilt. This approach focuses on the observer's perspective rather than the victim's reality. This can cause the person to withdraw, feel isolated, and become less likely to seek help.</p>
+                        </div>
+                        <div class="reveal-cover" id="cover-0-guidance"></div>
+                        <div class="reveal-handle" id="handle-0-guidance"></div>
+                    </div>
+                </div>
+
+                <!-- Application Section (Right Column) - Slides Left -->
+                <div class="reveal-section">
+                    <div class="section-header-small">Non-judgemental</div>
+                    <div class="reveal-wrapper">
+                        <div class="reveal-content">
+                            <p>Non-judgemental communication relies on empathy and validation. Use active listening and supportive statements like "I believe you" or "It’s not your fault". Focusing on safety and feelings instead of opinions creates a safe space. This empowers the person to share their story and make their own decisions.</p>
+                        </div>
+                        <div class="reveal-cover" id="cover-0-application"></div>
+                        <div class="reveal-handle" id="handle-0-application"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-1" class="content-section">
+            <h2 class="section-title">Body Language and Gestures</h2>
+            <div class="reveal-container-wrapper">
+                <!-- Guidance Section (Left Column) - Slides Right -->
+                <div class="reveal-section">
+                    <div class="section-header-small">Unsupportive</div>
+                    <div class="reveal-wrapper">
+                        <div class="reveal-content">
+                            <p>Unsupportive non-verbal cues can make a victim feel unsafe or unheard. This includes crossing arms, checking the time, avoiding eye contact, or looking distracted. Frowning or standing over someone can seem intimidating. These signals suggest impatience or disbelief, often causing the person to shut down.</p>
+                        </div>
+                        <div class="reveal-cover" id="cover-1-guidance"></div>
+                        <div class="reveal-handle" id="handle-1-guidance"></div>
+                    </div>
+                </div>
+
+                <!-- Application Section (Right Column) - Slides Left -->
+                <div class="reveal-section">
+                    <div class="section-header-small">Supportive</div>
+                    <div class="reveal-wrapper">
+                        <div class="reveal-content">
+                            <p>Supportive gestures show you are present and listening. Sit at the same level, maintain soft eye contact, and nod to show you understand. Keep an open posture with uncrossed arms and lean in slightly. A calm demeanour helps build trust, signalling that it is safe for them to continue their story.</p>
+                        </div>
+                        <div class="reveal-cover" id="cover-1-application"></div>
+                        <div class="reveal-handle" id="handle-1-application"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-2" class="content-section">
+            <h2 class="section-title">Questioning Skills</h2>
+            <div class="reveal-container-wrapper">
+                <!-- Guidance Section (Left Column) - Slides Right -->
+                <div class="reveal-section">
+                    <div class="section-header-small">Closed & Leading</div>
+                    <div class="reveal-wrapper">
+                        <div class="reveal-content">
+                            <p>Closed or leading questions limit the person's story. Asking "Why didn't you call police?" or "Did you provoke him?" implies fault and demands justification. These questions can feel like an interrogation, causing the person to become defensive, hide details, or agree just to stop the questioning.</p>
+                        </div>
+                        <div class="reveal-cover" id="cover-2-guidance"></div>
+                        <div class="reveal-handle" id="handle-2-guidance"></div>
+                    </div>
+                </div>
+
+                <!-- Application Section (Right Column) - Slides Left -->
+                <div class="reveal-section">
+                    <div class="section-header-small">Open & Invitational</div>
+                    <div class="reveal-wrapper">
+                        <div class="reveal-content">
+                            <p>Open-ended questions invite the person to share freely. Asking "Can you tell me more about what happened?" or "How have you been coping?" hands control back to them. This approach shows genuine interest in their perspective, helping them feel respected and empowered to explore their options.</p>
+                        </div>
+                        <div class="reveal-cover" id="cover-2-application"></div>
+                        <div class="reveal-handle" id="handle-2-application"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="navigation-buttons">
+            <button id="prev-button" class="nav-button">Previous</button>
+            <button id="next-button" class="nav-button">Next</button>
+        </div>
+    </div>
+
+    <script>
+        const pages = document.querySelectorAll('.content-section');
+        const prevButton = document.getElementById('prev-button');
+        const nextButton = document.getElementById('next-button');
+        let currentPageIndex = 0;
+
+        // Store active cleanup functions to prevent multiple listeners
+        const sliderCleanups = [];
+
+        function showPage(index) {
+            // Clean up previous listeners if any
+            sliderCleanups.forEach(cleanup => cleanup());
+            sliderCleanups.length = 0;
+
+            pages.forEach((page, i) => {
+                page.classList.remove('active');
+                if (i === index) {
+                    page.classList.add('active');
+                }
+            });
+            updateNavigationButtons();
+            
+            // Use requestAnimationFrame to ensure DOM is rendered before calculating positions
+            requestAnimationFrame(() => {
+                 // Guidance (Left box) -> Slides Right to open
+                sliderCleanups.push(setupRevealSlider(`cover-${index}-guidance`, `handle-${index}-guidance`, 'slide-right'));
+                // Application (Right box) -> Slides Left to open
+                sliderCleanups.push(setupRevealSlider(`cover-${index}-application`, `handle-${index}-application`, 'slide-left'));
+            });
+        }
+
+        function updateNavigationButtons() {
+            prevButton.disabled = currentPageIndex === 0;
+            nextButton.disabled = currentPageIndex === pages.length - 1;
+        }
+
+        prevButton.addEventListener('click', () => {
+            if (currentPageIndex > 0) {
+                currentPageIndex--;
+                showPage(currentPageIndex);
+            }
+        });
+
+        nextButton.addEventListener('click', () => {
+            if (currentPageIndex < pages.length - 1) {
+                currentPageIndex++;
+                showPage(currentPageIndex);
+            }
+        });
+
+        function setupRevealSlider(coverId, handleId, direction) {
+            const cover = document.getElementById(coverId);
+            const oldHandle = document.getElementById(handleId);
+            const wrapper = cover.parentElement;
+
+            // Clone and replace to strip old listeners
+            const handle = oldHandle.cloneNode(true);
+            oldHandle.parentNode.replaceChild(handle, oldHandle);
+
+            let isDragging = false;
+            let startX; 
+
+            // Initialize Position
+            function resetSlider() {
+                const wrapperWidth = wrapper.offsetWidth;
+                const handleWidth = handle.offsetWidth;
+
+                // Reset basic styles
+                cover.style.width = ''; cover.style.height = ''; cover.style.top = ''; cover.style.left = ''; cover.style.right = ''; cover.style.bottom = '';
+                handle.style.top = ''; handle.style.left = ''; handle.style.transform = '';
+                handle.className = 'reveal-handle'; 
+
+                // Common Vertical Center
+                handle.style.top = '50%';
+                handle.style.transform = 'translateY(-50%)'; 
+                cover.style.top = '0';
+                cover.style.bottom = '0';
+                cover.style.height = '100%';
+
+                if (direction === 'slide-right') {
+                    // Left Box: Handle starts at 0 (Left).
+                    handle.classList.add('handle-right');
+                    handle.style.left = '0px'; 
+                    cover.style.right = '0px'; 
+                    cover.style.width = `calc(100% - ${handleWidth/2}px)`; 
+                } else {
+                    // Right Box: Handle starts at Max (Right).
+                    handle.classList.add('handle-left');
+                    const initialLeft = Math.max(0, wrapperWidth - handleWidth);
+                    handle.style.left = initialLeft + 'px'; 
+                    cover.style.left = '0px'; 
+                    cover.style.width = `calc(100% - ${handleWidth/2}px)`; 
+                }
+            }
+
+            function onPointerDown(e) {
+                isDragging = true;
+                handle.setPointerCapture(e.pointerId); // Capture pointer
+                const rect = handle.getBoundingClientRect();
+                startX = e.clientX - rect.left; // Click offset inside the handle
+                
+                cover.style.transition = 'none';
+                handle.style.cursor = 'grabbing';
+                e.preventDefault();
+            }
+
+            function onPointerMove(e) {
+                if (!isDragging) return;
+                
+                const wrapperRect = wrapper.getBoundingClientRect();
+                const handleWidth = handle.offsetWidth;
+                
+                // Calculate position relative to wrapper
+                // Current mouse X - offset in handle - wrapper left edge
+                let newHandleLeft = e.clientX - startX - wrapperRect.left;
+                
+                const maxHandleLeft = wrapperRect.width - handleWidth;
+                
+                // Constrain
+                newHandleLeft = Math.max(0, Math.min(newHandleLeft, maxHandleLeft));
+                handle.style.left = newHandleLeft + 'px';
+
+                // Update Cover
+                if (direction === 'slide-right') {
+                    // Left Box (Anchor Right)
+                    const coverWidth = wrapperRect.width - (newHandleLeft + (handleWidth / 2)); 
+                    cover.style.width = Math.max(0, coverWidth) + 'px';
+                } else {
+                    // Right Box (Anchor Left)
+                    const coverWidth = newHandleLeft + (handleWidth / 2);
+                    cover.style.width = Math.max(0, coverWidth) + 'px';
+                }
+            }
+
+            function onPointerUp(e) {
+                if (isDragging) {
+                    isDragging = false;
+                    handle.releasePointerCapture(e.pointerId);
+                    handle.style.cursor = 'grab';
+                    cover.style.transition = 'width 0.3s ease-out';
+                }
+            }
+
+            // Attach Unified Pointer Events
+            handle.addEventListener('pointerdown', onPointerDown);
+            handle.addEventListener('pointermove', onPointerMove);
+            handle.addEventListener('pointerup', onPointerUp);
+            handle.addEventListener('pointercancel', onPointerUp);
+            
+            // Prevent default click/drag behavior
+            handle.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+
+            // Initial reset
+            resetSlider();
+            const resizeHandler = () => resetSlider();
+            window.addEventListener('resize', resizeHandler);
+
+            // Return cleanup function
+            return () => {
+                window.removeEventListener('resize', resizeHandler);
+                // Note: Element replacement in showPage handles listener cleanup for the element itself
+            };
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            showPage(currentPageIndex);
+        });
+    </script>
+</body>
+</html>
